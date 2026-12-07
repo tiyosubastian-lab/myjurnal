@@ -1,505 +1,1046 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>MyDiary Pro</title>
+  <title>MyDiary Pro — Catatan Harian Pribadi</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              925: '#0c121e',
+              950: '#080c14',
+            }
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root {
-      --primary: #4f46e5;
-      --primary-dark: #4338ca;
-      --primary-light: #eef2ff;
-      --accent: #7c3aed;
-      --bg: #f3f4f6;
-      --card: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --danger: #ef4444;
-      --success: #10b981;
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    .hidden { display: none !important; }
-    button { cursor: pointer; border: none; font-family: inherit; transition: 0.2s; }
+    .animate-modal { animation: modalFadeIn 0.22s ease-out forwards; }
 
-    /* Loading & Toast */
-    #loadingOverlay {
-      position: fixed; inset: 0; background: rgba(255,255,255,0.85); backdrop-filter: blur(4px);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; gap: 10px;
+    @keyframes toastSlideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .spinner { width: 38px; height: 38px; border: 4px solid #e0e7ff; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #toast {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
-      background: #1f2937; color: #fff; padding: 12px 22px; border-radius: 999px; font-size: 14px;
-      font-weight: 500; box-shadow: 0 10px 25px rgba(0,0,0,0.2); opacity: 0; transition: 0.25s; z-index: 10000;
-    }
-    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-
-    /* Login Screen */
-    #loginScreen { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, #eef2ff 0%, #f3f4f6 100%); }
-    .login-card { background: var(--card); width: 100%; max-width: 390px; padding: 32px 26px; border-radius: 24px; box-shadow: 0 20px 40px -15px rgba(79,70,229,0.18); text-align: center; }
-    .logo-badge { width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 20px; background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 32px; box-shadow: 0 10px 20px rgba(79,70,229,0.3); }
-    .login-card h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
-    .login-card p { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
-    .field { text-align: left; margin-bottom: 16px; }
-    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-    .pwd-box { position: relative; display: flex; align-items: center; }
-    .pwd-box input { width: 100%; padding: 12px 44px 12px 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; background: #f9fafb; }
-    .pwd-box input:focus { border-color: var(--primary); background: #fff; }
-    .eye-btn { position: absolute; right: 10px; background: none; font-size: 18px; color: var(--muted); padding: 4px; }
-    .btn-main { width: 100%; padding: 13px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 6px 15px rgba(79,70,229,0.25); }
-    .btn-main:hover { opacity: 0.95; transform: translateY(-1px); }
-
-    /* Main App */
-    #appScreen { flex: 1; max-width: 1020px; width: 100%; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; }
-    .navbar {
-      background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff;
-      padding: 16px 20px; border-radius: 20px; display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 18px; box-shadow: 0 10px 25px -5px rgba(79,70,229,0.35);
-    }
-    .nav-left { display: flex; align-items: center; gap: 12px; }
-    .nav-icon { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 22px; }
-    .nav-title { font-size: 19px; font-weight: 800; }
-    .nav-sub { font-size: 12px; opacity: 0.9; }
-    .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .nav-btn { padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.18); color: #fff; backdrop-filter: blur(4px); }
-    .nav-btn:hover { background: rgba(255,255,255,0.3); }
-    .nav-btn.pwa-btn { background: #ffffff; color: var(--primary); font-weight: 700; }
-    .nav-btn.lock-btn { background: rgba(239,68,68,0.85); }
-
-    /* Stats Bar */
-    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
-    .stat-card { background: var(--card); padding: 14px 16px; border-radius: 16px; border: 1px solid var(--border); }
-    .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .stat-val { font-size: 20px; font-weight: 800; color: var(--primary); margin-top: 2px; }
-
-    /* Main Grid */
-    .layout-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
-    @media (max-width: 768px) { .layout-grid { grid-template-columns: 1fr; } .stats-bar { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
-    .panel { background: var(--card); border-radius: 20px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
-
-    /* Calendar */
-    .cal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-    .cal-title { font-size: 18px; font-weight: 800; }
-    .cal-btns { display: flex; gap: 6px; }
-    .cal-btns button { padding: 7px 12px; border-radius: 9px; background: #f3f4f6; font-weight: 700; font-size: 13px; color: var(--text); }
-    .cal-btns button:hover { background: var(--primary-light); color: var(--primary); }
-    .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
-    .weekdays div:first-child { color: var(--danger); }
-    .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
-    .day-box {
-      aspect-ratio: 1/1; border-radius: 14px; border: 1.5px solid var(--border); background: #f9fafb;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
-    }
-    .day-box:hover { border-color: var(--primary); background: var(--primary-light); transform: scale(1.03); }
-    .day-box.empty { background: transparent; border: none; pointer-events: none; }
-    .day-box.sun { color: var(--danger); }
-    .day-box.today { border: 2px solid var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
-    .day-box.filled { background: linear-gradient(135deg, #eef2ff, #f5f3ff); border-color: #a5b4fc; }
-    .day-emoji { font-size: 14px; margin-top: 2px; }
-
-    /* Side Diary List */
-    .list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .list-head h2 { font-size: 17px; font-weight: 800; }
-    .search-inp { width: 100%; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--border); background: #f9fafb; font-size: 14px; margin-bottom: 12px; outline: none; }
-    .search-inp:focus { border-color: var(--primary); background: #fff; }
-    .notes-scroll { display: flex; flex-direction: column; gap: 10px; max-height: 410px; overflow-y: auto; }
-    .note-card { padding: 13px 15px; border-radius: 14px; border: 1px solid var(--border); background: #f9fafb; cursor: pointer; }
-    .note-card:hover { border-color: var(--primary); background: #fff; }
-    .note-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
-    .note-title { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
-    .note-body { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-
-    /* Modal */
-    .modal-bg { position: fixed; inset: 0; background: rgba(17,24,39,0.6); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5000; }
-    .modal-card { background: #fff; width: 100%; max-width: 480px; border-radius: 22px; padding: 24px; box-shadow: 0 25px 50px rgba(0,0,0,0.25); max-height: 90vh; overflow-y: auto; }
-    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .modal-top h3 { font-size: 18px; font-weight: 800; }
-    .close-btn { width: 32px; height: 32px; border-radius: 9px; background: #f3f4f6; font-weight: 700; }
-    .mood-row { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
-    .mood-chip { padding: 8px 11px; border-radius: 10px; border: 1.5px solid var(--border); background: #f9fafb; font-size: 13px; font-weight: 600; }
-    .mood-chip.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
-    .modal-card input[type="text"], .modal-card textarea { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1.5px solid var(--border); background: #f9fafb; font-size: 14px; outline: none; }
-    .modal-card textarea { min-height: 140px; resize: vertical; line-height: 1.5; }
-    .modal-card input:focus, .modal-card textarea:focus { border-color: var(--primary); background: #fff; }
-    .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
-    .btn-del { padding: 11px 16px; border-radius: 11px; background: #fee2e2; color: var(--danger); font-weight: 700; }
-    .btn-ok { padding: 11px 20px; border-radius: 11px; background: var(--primary); color: #fff; font-weight: 700; }
-
-    footer { text-align: center; padding: 18px; font-size: 12px; color: var(--muted); margin-top: auto; }
+    .animate-toast { animation: toastSlideUp 0.25s ease-out forwards; }
   </style>
 </head>
-<body>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
 
-  <div id="loadingOverlay" class="hidden"><div class="spinner"></div><div style="font-size:14px;font-weight:600;">Memproses data...</div></div>
-  <div id="toast"></div>
+  <!-- LOADING OVERLAY SINKRONISASI GOOGLE SHEETS -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
+    <div class="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin"></div>
+    <p id="loading-text" class="text-xs font-medium text-slate-300 tracking-wide">Menghubungkan ke database...</p>
+  </div>
 
-  <!-- LOGIN -->
-  <section id="loginScreen">
-    <div class="login-card">
-      <div class="logo-badge">📔</div>
-      <h1>MyDiary Pro</h1>
-      <p>Catatan Harian Pribadi & Kalender</p>
-      <form id="loginForm" autocomplete="off">
-        <div class="field">
-          <label for="loginPassword">Password Admin</label>
-          <div class="pwd-box">
-            <input type="password" id="loginPassword" placeholder="Masukkan password..." autocomplete="new-password" required />
-            <button type="button" class="eye-btn" onclick="togglePwd('loginPassword', this)">👁️</button>
+  <!-- WRAPPER UTAMA APLIKASI -->
+  <div class="flex-1 flex flex-col items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-6xl flex-1 flex flex-col bg-slate-925 sm:rounded-3xl sm:border sm:border-slate-800/80 sm:shadow-2xl overflow-hidden">
+
+      <!-- ================================================================= -->
+      <!-- VIEW 1: HALAMAN LOGIN ADMIN                                       -->
+      <!-- ================================================================= -->
+      <section id="login-screen" class="flex-1 flex flex-col items-center justify-center px-5 py-12 relative">
+        <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="w-full max-w-sm bg-slate-900/90 border border-slate-800 rounded-3xl p-7 shadow-2xl backdrop-blur-xl relative z-10">
+          <div class="flex flex-col items-center text-center mb-7">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 mb-4">
+              <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+            </div>
+            <h1 class="text-2xl font-bold tracking-tight text-white">MyDiary Pro</h1>
+            <p class="text-sm text-slate-400 mt-1">Ruang catatan harian pribadi & terenkripsi</p>
           </div>
-        </div>
-        <button type="submit" class="btn-main">Masuk ke Diari</button>
-      </form>
-    </div>
-  </section>
 
-  <!-- APP -->
-  <main id="appScreen" class="hidden">
-    <header class="navbar">
-      <div class="nav-left">
-        <div class="nav-icon">📔</div>
+          <!-- Form Login Admin -->
+          <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4" autocomplete="off">
+            <div>
+              <label for="admin-password-input" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Password Admin
+              </label>
+              <div class="relative">
+                <input
+                  type="password"
+                  id="admin-password-input"
+                  value=""
+                  autocomplete="new-password"
+                  placeholder="Masukkan password admin..."
+                  class="w-full bg-slate-950/90 border border-slate-700/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 rounded-2xl px-4 py-3 pr-11 text-sm text-white placeholder-slate-500 outline-none transition-all"
+                  required
+                />
+                <button
+                  type="button"
+                  onclick="togglePasswordVisibility('admin-password-input', 'eye-login')"
+                  aria-label="Lihat atau sembunyikan password"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-200 rounded-xl transition-colors">
+                  <svg id="eye-login" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </button>
+              </div>
+              <p id="login-error-msg" class="hidden text-xs text-rose-400 mt-2 flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span id="login-error-text">Password salah. Silakan periksa kembali.</span>
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white font-semibold py-3 px-4 rounded-2xl shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2 text-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+              </svg>
+              <span>Buka Catatan Harian</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 2: DASHBOARD UTAMA APLIKASI (SETELAH LOGIN)                  -->
+      <!-- ================================================================= -->
+      <div id="dashboard-screen" class="hidden flex-1 flex flex-col">
+
+        <!-- Header & Navigasi PWA -->
+        <header class="bg-slate-900/90 border-b border-slate-800 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 sticky top-0 z-30 backdrop-blur-md">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div class="truncate">
+              <h1 class="text-base sm:text-lg font-bold text-white tracking-tight truncate">MyDiary Pro</h1>
+              <p class="text-[11px] text-slate-400 truncate">Jurnal Harian Berbasis Kalender</p>
+            </div>
+          </div>
+
+          <!-- Action Buttons: Install PWA, Pengaturan, Kunci/Keluar -->
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- Tombol Install App (PWA Prompt) -->
+            <button
+              id="btn-install-pwa"
+              onclick="triggerInstallPWA()"
+              class="flex items-center gap-1.5 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 px-3 py-2 rounded-xl text-xs font-semibold transition-all active:scale-95"
+              title="Instal aplikasi ke perangkat">
+              <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Install App</span>
+            </button>
+
+            <!-- Tombol Pengaturan (Ganti Password) -->
+            <button
+              onclick="openSettingsModal()"
+              class="p-2.5 bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/70 rounded-xl transition-all active:scale-95"
+              title="Pengaturan & Ganti Password">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+
+            <!-- Tombol Kunci / Keluar -->
+            <button
+              onclick="handleLogout()"
+              class="p-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-xl transition-all active:scale-95"
+              title="Kunci Aplikasi">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Konten Utama Dashboard: Grid Responsif -->
+        <main class="flex-1 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+          <!-- KOLOM KIRI: KALENDER INTERAKTIF -->
+          <div class="lg:col-span-7 flex flex-col">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl flex-1 flex flex-col">
+              <!-- Toolbar Navigasi Bulan -->
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div>
+                  <h2 id="calendar-month-year" class="text-lg sm:text-xl font-bold text-white capitalize">
+                    Desember 2026
+                  </h2>
+                  <p class="text-xs text-slate-400 mt-0.5">Klik tanggal mana saja untuk menulis atau membaca catatan</p>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button
+                    onclick="changeMonth(-1)"
+                    aria-label="Bulan Sebelumnya"
+                    class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/70 transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+                  <button
+                    onclick="goToToday()"
+                    class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-xs font-semibold text-indigo-300 border border-slate-700/70 transition-all active:scale-95">
+                    Hari Ini
+                  </button>
+                  <button
+                    onclick="changeMonth(1)"
+                    aria-label="Bulan Berikutnya"
+                    class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/70 transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Header Nama Hari (Min - Sab) -->
+              <div class="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-400 py-1">Min</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 py-1">Sen</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 py-1">Sel</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 py-1">Rab</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 py-1">Kam</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 py-1">Jum</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 py-1">Sab</div>
+              </div>
+
+              <!-- Grid Kotak Tanggal Kalender -->
+              <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2 flex-1"></div>
+
+              <!-- Legenda Indikator Mood -->
+              <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Senang</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Tenang</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Produktif</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span> Lelah</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> Sedih</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full ring-2 ring-indigo-500"></span>
+                  <span>Hari Ini</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KOLOM KANAN: RINGKASAN, PENCARIAN & DAFTAR CATATAN -->
+          <div class="lg:col-span-5 flex flex-col gap-5">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <span class="text-xs font-medium text-slate-400">Total Catatan Bulan Ini</span>
+                  <div class="flex items-baseline gap-2 mt-1">
+                    <span id="stat-month-count" class="text-3xl font-bold text-white">0</span>
+                    <span class="text-xs text-slate-400">entri diari tersimpan</span>
+                  </div>
+                </div>
+                <button
+                  onclick="openEditorForToday()"
+                  class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-1.5 shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span>Tulis Hari Ini</span>
+                </button>
+              </div>
+
+              <!-- Input Pencarian Catatan -->
+              <div class="mt-4 relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  id="search-notes-input"
+                  oninput="renderNotesList()"
+                  placeholder="Cari judul atau isi catatan..."
+                  class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition-all"
+                />
+              </div>
+            </div>
+
+            <!-- Daftar Pratinjau Catatan -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex-1 flex flex-col">
+              <div class="flex items-center justify-between mb-3.5">
+                <h3 id="notes-list-heading" class="text-sm font-semibold text-white">Catatan Bulan Ini</h3>
+                <span id="notes-list-badge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">0 catatan</span>
+              </div>
+
+              <div id="notes-preview-list" class="space-y-3 overflow-y-auto max-h-[380px] pr-1"></div>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <!-- FOOTER BERSIH -->
+      <footer class="border-t border-slate-800/80 py-3.5 px-4 text-center bg-slate-900/50">
+        <p class="text-xs text-slate-500 tracking-wide">direct by masoyit</p>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: EDITOR CATATAN HARIAN PER TANGGAL                            -->
+  <!-- ===================================================================== -->
+  <div id="editor-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-modal">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-900/95">
         <div>
-          <div class="nav-title">MyDiary Pro</div>
-          <div class="nav-sub">Klik tanggal pada kalender untuk menulis catatan</div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">Catatan Harian</span>
+          <h3 id="editor-date-title" class="text-base sm:text-lg font-bold text-white mt-0.5">Senin, 7 Desember 2026</h3>
         </div>
+        <button
+          onclick="closeEditorModal()"
+          aria-label="Tutup editor"
+          class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
-      <div class="nav-actions">
-        <button type="button" id="btnInstallPwa" class="nav-btn pwa-btn" onclick="installPwaApp()">Install App</button>
-        <button type="button" class="nav-btn" onclick="openSettings()">Pengaturan</button>
-        <button type="button" class="nav-btn lock-btn" onclick="lockApp()">Kunci</button>
-      </div>
-    </header>
 
-    <div class="stats-bar">
-      <div class="stat-card"><div class="stat-label">Total Catatan</div><div class="stat-val" id="statTotal">0</div></div>
-      <div class="stat-card"><div class="stat-label">Bulan Ini</div><div class="stat-val" id="statMonth">0</div></div>
-      <div class="stat-card"><div class="stat-label">Status PWA</div><div class="stat-val" id="statPwa" style="font-size:15px;padding-top:4px;">Siap Install</div></div>
-    </div>
+      <form id="diary-editor-form" onsubmit="saveDiaryEntry(event)" class="p-6 space-y-4">
+        <input type="hidden" id="editor-date-key" />
 
-    <div class="layout-grid">
-      <section class="panel">
-        <div class="cal-top">
-          <div class="cal-title" id="calTitle">Desember 2026</div>
-          <div class="cal-btns">
-            <button type="button" onclick="shiftMonth(-1)">‹</button>
-            <button type="button" onclick="resetToday()">Hari Ini</button>
-            <button type="button" onclick="shiftMonth(1)">›</button>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-2">Suasana Hati Hari Ini</label>
+          <div id="mood-selector" class="grid grid-cols-5 gap-2"></div>
+        </div>
+
+        <div>
+          <label for="editor-note-title" class="block text-xs font-medium text-slate-300 mb-1.5">Judul Singkat</label>
+          <input
+            type="text"
+            id="editor-note-title"
+            placeholder="Misal: Menyelesaikan target proyek hari ini..."
+            class="w-full bg-slate-950 border border-slate-700/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-all"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="editor-note-content" class="block text-xs font-medium text-slate-300 mb-1.5">Isi Catatan</label>
+          <textarea
+            id="editor-note-content"
+            rows="6"
+            placeholder="Ceritakan momen, pikiran, atau hal berkesan yang terjadi hari ini..."
+            class="w-full bg-slate-950 border border-slate-700/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl p-4 text-sm text-white placeholder-slate-500 outline-none transition-all leading-relaxed resize-none"
+            required></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            id="btn-delete-note"
+            onclick="deleteDiaryEntry()"
+            class="hidden px-4 py-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold transition-all flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>Hapus</span>
+          </button>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onclick="closeEditorModal()"
+              class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all">
+              Batal
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition-all flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Simpan Catatan</span>
+            </button>
           </div>
-        </div>
-        <div class="weekdays"><div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div></div>
-        <div class="days-grid" id="daysGrid"></div>
-      </section>
-
-      <section class="panel">
-        <div class="list-head"><h2>Riwayat Catatan</h2></div>
-        <input type="text" id="searchBox" class="search-inp" placeholder="Cari judul atau isi catatan..." oninput="renderList()" />
-        <div class="notes-scroll" id="notesList"></div>
-      </section>
-    </div>
-  </main>
-
-  <!-- MODAL DIARY -->
-  <div id="diaryModal" class="modal-bg hidden">
-    <div class="modal-card">
-      <div class="modal-top">
-        <h3 id="modalTitle">Catatan Tanggal</h3>
-        <button type="button" class="close-btn" onclick="closeModal('diaryModal')">✕</button>
-      </div>
-      <form id="diaryForm">
-        <input type="hidden" id="dateKeyInput" />
-        <div class="field">
-          <label>Suasana Hati</label>
-          <div class="mood-row" id="moodRow">
-            <button type="button" class="mood-chip active" data-mood="😊" onclick="pickMood(this)">😊 Senang</button>
-            <button type="button" class="mood-chip" data-mood="😌" onclick="pickMood(this)">😌 Tenang</button>
-            <button type="button" class="mood-chip" data-mood="🔥" onclick="pickMood(this)">🔥 Produktif</button>
-            <button type="button" class="mood-chip" data-mood="😴" onclick="pickMood(this)">😴 Lelah</button>
-            <button type="button" class="mood-chip" data-mood="😔" onclick="pickMood(this)">😔 Sedih</button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="titleInput">Judul Catatan</label>
-          <input type="text" id="titleInput" placeholder="Tulis judul singkat..." required />
-        </div>
-        <div class="field">
-          <label for="contentInput">Isi Catatan</label>
-          <textarea id="contentInput" placeholder="Tuliskan cerita atau agenda hari ini..." required></textarea>
-        </div>
-        <div class="modal-foot">
-          <button type="button" id="delBtn" class="btn-del hidden" onclick="removeEntry()">Hapus</button>
-          <button type="submit" class="btn-ok">Simpan Catatan</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL SETTINGS -->
-  <div id="settingsModal" class="modal-bg hidden">
-    <div class="modal-card">
-      <div class="modal-top">
-        <h3>Ganti Password Admin</h3>
-        <button type="button" class="close-btn" onclick="closeModal('settingsModal')">✕</button>
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: PENGATURAN ADMIN (GANTI PASSWORD)                            -->
+  <!-- ===================================================================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-modal">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Pengaturan Keamanan</h3>
+            <p class="text-[11px] text-slate-400">Ubah password akses admin diari</p>
+          </div>
+        </div>
+        <button
+          onclick="closeSettingsModal()"
+          class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
-      <form id="pwdForm" autocomplete="off">
-        <div class="field">
-          <label for="oldPwd">Password Lama</label>
-          <div class="pwd-box">
-            <input type="password" id="oldPwd" placeholder="Password saat ini" autocomplete="new-password" required />
-            <button type="button" class="eye-btn" onclick="togglePwd('oldPwd', this)">👁️</button>
+
+      <form id="change-password-form" onsubmit="handleChangePassword(event)" class="p-6 space-y-4" autocomplete="off">
+        <div>
+          <label for="old-password" class="block text-xs font-medium text-slate-300 mb-1.5">Password Lama</label>
+          <div class="relative">
+            <input
+              type="password"
+              id="old-password"
+              value=""
+              autocomplete="new-password"
+              placeholder="Masukkan password saat ini"
+              class="w-full bg-slate-950 border border-slate-700/80 focus:border-indigo-500 rounded-2xl px-4 py-2.5 pr-11 text-sm text-white placeholder-slate-500 outline-none"
+              required
+            />
+            <button type="button" onclick="togglePasswordVisibility('old-password', 'eye-old')"
+              class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-200">
+              <svg id="eye-old" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
           </div>
         </div>
-        <div class="field">
-          <label for="newPwd">Password Baru</label>
-          <div class="pwd-box">
-            <input type="password" id="newPwd" placeholder="Minimal 4 karakter" autocomplete="new-password" required />
-            <button type="button" class="eye-btn" onclick="togglePwd('newPwd', this)">👁️</button>
+
+        <div>
+          <label for="new-password" class="block text-xs font-medium text-slate-300 mb-1.5">Password Baru (min. 4 karakter)</label>
+          <div class="relative">
+            <input
+              type="password"
+              id="new-password"
+              value=""
+              autocomplete="new-password"
+              placeholder="Masukkan password baru"
+              class="w-full bg-slate-950 border border-slate-700/80 focus:border-indigo-500 rounded-2xl px-4 py-2.5 pr-11 text-sm text-white placeholder-slate-500 outline-none"
+              required
+            />
+            <button type="button" onclick="togglePasswordVisibility('new-password', 'eye-new')"
+              class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-200">
+              <svg id="eye-new" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
           </div>
         </div>
-        <div class="field">
-          <label for="confPwd">Ulangi Password Baru</label>
-          <div class="pwd-box">
-            <input type="password" id="confPwd" placeholder="Konfirmasi password baru" autocomplete="new-password" required />
-            <button type="button" class="eye-btn" onclick="togglePwd('confPwd', this)">👁️</button>
+
+        <div>
+          <label for="confirm-password" class="block text-xs font-medium text-slate-300 mb-1.5">Konfirmasi Password Baru</label>
+          <div class="relative">
+            <input
+              type="password"
+              id="confirm-password"
+              value=""
+              autocomplete="new-password"
+              placeholder="Ulangi password baru"
+              class="w-full bg-slate-950 border border-slate-700/80 focus:border-indigo-500 rounded-2xl px-4 py-2.5 pr-11 text-sm text-white placeholder-slate-500 outline-none"
+              required
+            />
+            <button type="button" onclick="togglePasswordVisibility('confirm-password', 'eye-confirm')"
+              class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-200">
+              <svg id="eye-confirm" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
           </div>
         </div>
-        <button type="submit" class="btn-main">Simpan Password Baru</button>
+
+        <p id="settings-error-msg" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onclick="closeSettingsModal()"
+            class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all">
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition-all">
+            Simpan Password Baru
+          </button>
+        </div>
       </form>
     </div>
   </div>
 
-  <footer>direct by masoyit</footer>
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: PANDUAN INSTALL PWA (JIKA PROMPT BROWSER BELUM OTOMATIS)     -->
+  <!-- ===================================================================== -->
+  <div id="install-guide-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center animate-modal">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 mb-4">
+        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-white">Pasang MyDiary Pro</h3>
+      <div class="text-xs text-slate-300 mt-3 text-left space-y-2 bg-slate-950/80 p-4 rounded-2xl border border-slate-800">
+        <p><strong class="text-indigo-400">Android (Chrome):</strong> Ketuk ikon titik tiga (<strong>⋮</strong>) di pojok kanan atas browser lalu pilih <strong>Tambahkan ke layar utama / Instal aplikasi</strong>.</p>
+        <p><strong class="text-indigo-400">iPhone / iPad (Safari):</strong> Ketuk ikon <strong>Bagikan (Share)</strong> di bawah lalu pilih <strong>Tambah ke Layar Utama</strong>.</p>
+        <p><strong class="text-indigo-400">Laptop (Chrome/Edge):</strong> Klik ikon <strong>Instal Aplikasi</strong> di sebelah kanan kotak alamat URL.</p>
+      </div>
+      <button onclick="document.getElementById('install-guide-modal').classList.add('hidden')" class="mt-5 w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
+        Mengerti
+      </button>
+    </div>
+  </div>
 
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA JAVASCRIPT PRODUKSI (TERHUBUNG GOOGLE APPS SCRIPT & PWA)       -->
+  <!-- ===================================================================== -->
   <script>
-    // TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI:
+    // =========================================================================
+    // KONFIGURASI URL BACKEND GOOGLE APPS SCRIPT
+    // Ganti URL di bawah dengan URL Web App Google Apps Script Anda!
+    // =========================================================================
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxse5V-UQ5hIr7mCOjK44yNoBIz2tPE3p33JFFhKRyuQN6bHSWNzdcO5zo7wJMpU4R2/exec";
 
-    let adminPwd = "";
-    let entries = {};
-    let currentView = new Date();
-    let activeMood = "😊";
+    const MOOD_CONFIG = {
+      senang: { label: 'Senang', emoji: '😊', dotClass: 'bg-emerald-400', badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+      tenang: { label: 'Tenang', emoji: '😌', dotClass: 'bg-sky-400', badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+      produktif: { label: 'Produktif', emoji: '🚀', dotClass: 'bg-amber-400', badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+      lelah: { label: 'Lelah', emoji: '😴', dotClass: 'bg-purple-400', badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
+      sedih: { label: 'Sedih', emoji: '🌧️', dotClass: 'bg-rose-400', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
+    };
+
+    const MONTH_NAMES_ID = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const DAY_NAMES_ID = [
+      'Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'
+    ];
+
+    let adminPassword = '';
+    let diaryEntries = {};
+    const todayDate = new Date();
+    let currentYear = todayDate.getFullYear();
+    let currentMonth = todayDate.getMonth();
+    let selectedMood = 'senang';
     let deferredInstallPrompt = null;
 
-    const MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-
-    // PWA Service Worker & Install Handler
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+    // =========================================================================
+    // 1. REGISTRASI SERVICE WORKER & PWA INSTALL PROMPT
+    // =========================================================================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => console.log('Service Worker aktif'))
+          .catch((err) => console.warn('SW gagal:', err));
       });
     }
 
-    window.addEventListener("beforeinstallprompt", (e) => {
+    window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      document.getElementById("statPwa").textContent = "Tersedia";
     });
 
-    window.addEventListener("appinstalled", () => {
+    window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
-      document.getElementById("btnInstallPwa").textContent = "Terinstal ✓";
-      document.getElementById("statPwa").textContent = "Terinstal";
+      const btn = document.getElementById('btn-install-pwa');
+      if (btn) btn.classList.add('hidden');
+      showToast('MyDiary Pro berhasil terinstal di perangkat!', 'success');
     });
 
-    async function installPwaApp() {
+    async function triggerInstallPWA() {
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const { outcome } = await deferredInstallPrompt.userChoice;
-        if (outcome === "accepted") {
+        if (outcome === 'accepted') {
           deferredInstallPrompt = null;
-          showToast("Aplikasi sedang diinstal...");
         }
       } else {
-        alert("Untuk menginstal aplikasi ke HP/Laptop:\n\n• Chrome Android: Ketuk ikon titik tiga (⋮) di kanan atas browser ➔ pilih 'Tambahkan ke layar utama' atau 'Instal aplikasi'.\n• Chrome/Edge Laptop: Klik ikon Install (layar dengan panah) di sebelah kanan kotak alamat URL.");
+        document.getElementById('install-guide-modal').classList.remove('hidden');
       }
     }
 
-    function loading(state) { document.getElementById("loadingOverlay").classList.toggle("hidden", !state); }
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg; t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 3000);
-    }
-    function togglePwd(id, btn) {
-      const el = document.getElementById(id);
-      el.type = el.type === "password" ? "text" : "password";
-      btn.textContent = el.type === "password" ? "👁️" : "🙈";
+    // =========================================================================
+    // 2. KOMUNIKASI API GOOGLE APPS SCRIPT
+    // =========================================================================
+    function setLoading(isLoading, text = 'Menyinkronkan data...') {
+      const overlay = document.getElementById('loading-overlay');
+      document.getElementById('loading-text').textContent = text;
+      overlay.classList.toggle('hidden', !isLoading);
     }
 
-    async function apiCall(data) {
-      if (!GAS_API_URL || GAS_API_URL.includes("TEMPEL_URL")) {
-        throw new Error("URL Google Apps Script belum diisi di index.html!");
+    async function callGasApi(payload) {
+      if (!GAS_API_URL || GAS_API_URL.includes('TEMPEL_URL')) {
+        throw new Error('URL Google Apps Script belum dipasang di index.html!');
       }
-      const r = await fetch(GAS_API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(data)
+      const response = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
       });
-      return await r.json();
+      return await response.json();
     }
 
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const pwd = document.getElementById("loginPassword").value;
-      loading(true);
+    function formatDateKey(year, monthIndex, day) {
+      return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function normalizeMoodKey(rawMood) {
+      if (!rawMood) return 'senang';
+      const val = String(rawMood).trim().toLowerCase();
+      if (MOOD_CONFIG[val]) return val;
+      if (val.includes('😌')) return 'tenang';
+      if (val.includes('🚀') || val.includes('🔥')) return 'produktif';
+      if (val.includes('😴')) return 'lelah';
+      if (val.includes('🌧') || val.includes('😔')) return 'sedih';
+      return 'senang';
+    }
+
+    // =========================================================================
+    // 3. AUTENTIKASI ADMIN (LOGIN & LOGOUT)
+    // =========================================================================
+    function togglePasswordVisibility(inputId, iconId) {
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />`;
+      } else {
+        input.type = 'password';
+        icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />`;
+      }
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const input = document.getElementById('admin-password-input');
+      const errorMsg = document.getElementById('login-error-msg');
+      const errorText = document.getElementById('login-error-text');
+      const pwd = input.value;
+
+      setLoading(true, 'Memverifikasi password & memuat catatan...');
       try {
-        const res = await apiCall({ action: "getAll", password: pwd });
+        const res = await callGasApi({ action: 'getAll', password: pwd });
         if (res.success) {
-          adminPwd = pwd;
-          entries = res.entries || {};
-          document.getElementById("loginPassword").value = "";
-          document.getElementById("loginScreen").classList.add("hidden");
-          document.getElementById("appScreen").classList.remove("hidden");
-          refreshUI();
+          adminPassword = pwd;
+          const rawEntries = res.entries || {};
+          diaryEntries = {};
+          Object.keys(rawEntries).forEach(k => {
+            diaryEntries[k] = {
+              ...rawEntries[k],
+              mood: normalizeMoodKey(rawEntries[k].mood)
+            };
+          });
+
+          errorMsg.classList.add('hidden');
+          input.value = '';
+          document.getElementById('login-screen').classList.add('hidden');
+          document.getElementById('dashboard-screen').classList.remove('hidden');
+          renderCalendar();
+          renderNotesList();
+          showToast('Selamat datang kembali di MyDiary Pro!', 'success');
         } else {
-          showToast(res.message || "Password salah!");
+          errorText.textContent = res.message || 'Password salah. Silakan periksa kembali.';
+          errorMsg.classList.remove('hidden');
+          input.focus();
         }
       } catch (err) {
-        showToast(err.message);
-      } finally { loading(false); }
-    });
-
-    function lockApp() {
-      adminPwd = ""; entries = {};
-      document.getElementById("appScreen").classList.add("hidden");
-      document.getElementById("loginScreen").classList.remove("hidden");
-    }
-
-    function dateStr(y, m, d) { return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`; }
-    function prettyDate(k) { const [y,m,d] = k.split("-"); return `${parseInt(d,10)} ${MONTHS[parseInt(m,10)-1]} ${y}`; }
-
-    function refreshUI() {
-      renderCal();
-      renderList();
-      const allKeys = Object.keys(entries);
-      const ym = `${currentView.getFullYear()}-${String(currentView.getMonth()+1).padStart(2,"0")}`;
-      document.getElementById("statTotal").textContent = allKeys.length;
-      document.getElementById("statMonth").textContent = allKeys.filter(k => k.startsWith(ym)).length;
-    }
-
-    function renderCal() {
-      const y = currentView.getFullYear(), m = currentView.getMonth();
-      document.getElementById("calTitle").textContent = `${MONTHS[m]} ${y}`;
-      const first = new Date(y, m, 1).getDay();
-      const totalDays = new Date(y, m+1, 0).getDate();
-      const now = new Date();
-      const todayKey = dateStr(now.getFullYear(), now.getMonth(), now.getDate());
-
-      const grid = document.getElementById("daysGrid");
-      grid.innerHTML = "";
-      for (let i = 0; i < first; i++) {
-        const div = document.createElement("div"); div.className = "day-box empty"; grid.appendChild(div);
+        errorText.textContent = err.message;
+        errorMsg.classList.remove('hidden');
+      } finally {
+        setLoading(false);
       }
-      for (let d = 1; d <= totalDays; d++) {
-        const key = dateStr(y, m, d);
-        const item = entries[key];
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "day-box" + (new Date(y,m,d).getDay()===0 ? " sun" : "") + (key===todayKey ? " today" : "") + (item ? " filled" : "");
-        btn.innerHTML = `<span>${d}</span>` + (item ? `<span class="day-emoji">${item.mood}</span>` : "");
-        btn.onclick = () => openEditor(key);
+    }
+
+    function handleLogout() {
+      adminPassword = '';
+      diaryEntries = {};
+      document.getElementById('dashboard-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('admin-password-input').value = '';
+      showToast('Aplikasi telah dikunci.', 'info');
+    }
+
+    // =========================================================================
+    // 4. KALENDER INTERAKTIF
+    // =========================================================================
+    function changeMonth(offset) {
+      currentMonth += offset;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      else if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      renderCalendar();
+      renderNotesList();
+    }
+
+    function goToToday() {
+      currentYear = todayDate.getFullYear();
+      currentMonth = todayDate.getMonth();
+      renderCalendar();
+      renderNotesList();
+    }
+
+    function renderCalendar() {
+      document.getElementById('calendar-month-year').textContent = `${MONTH_NAMES_ID[currentMonth]} ${currentYear}`;
+      const grid = document.getElementById('calendar-days-grid');
+      grid.innerHTML = '';
+
+      const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const todayKey = formatDateKey(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
+
+      for (let i = 0; i < firstDayOfMonth; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'min-h-[54px] sm:min-h-[72px] rounded-2xl bg-slate-950/30 border border-transparent';
+        grid.appendChild(emptyCell);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = formatDateKey(currentYear, currentMonth, day);
+        const entry = diaryEntries[dateKey];
+        const isToday = dateKey === todayKey;
+        const isSunday = new Date(currentYear, currentMonth, day).getDay() === 0;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => openEditorModal(dateKey);
+
+        let baseClasses = 'group relative min-h-[54px] sm:min-h-[72px] p-1.5 sm:p-2 rounded-2xl border text-left flex flex-col justify-between transition-all active:scale-95 cursor-pointer ';
+        baseClasses += entry ? 'bg-slate-850/90 hover:bg-slate-800 border-slate-700/80 shadow-sm ' : 'bg-slate-950/70 hover:bg-slate-800/60 border-slate-800/70 ';
+        if (isToday) baseClasses += 'ring-2 ring-indigo-500 ring-offset-1 ring-offset-slate-900 ';
+        btn.className = baseClasses;
+
+        const moodInfo = entry ? (MOOD_CONFIG[entry.mood] || MOOD_CONFIG.senang) : null;
+        const numColor = isToday ? 'text-indigo-400 font-bold' : (isSunday ? 'text-rose-400 font-semibold' : 'text-slate-200 font-semibold');
+
+        btn.innerHTML = `
+          <div class="w-full flex items-center justify-between">
+            <span class="text-xs sm:text-sm ${numColor}">${day}</span>
+            ${moodInfo ? `<span class="w-2.5 h-2.5 rounded-full ${moodInfo.dotClass} shadow-sm" title="Mood: ${moodInfo.label}"></span>` : ''}
+          </div>
+          ${entry ? `<div class="hidden sm:block mt-1"><p class="text-[10px] font-medium text-slate-300 truncate leading-tight">${escapeHtml(entry.title)}</p></div>` : ''}
+          ${entry ? `<div class="sm:hidden text-[11px] leading-none mt-1">${moodInfo.emoji}</div>` : ''}
+        `;
         grid.appendChild(btn);
       }
     }
 
-    function shiftMonth(n) { currentView.setMonth(currentView.getMonth() + n); refreshUI(); }
-    function resetToday() { currentView = new Date(); refreshUI(); }
-
-    function renderList() {
-      const q = document.getElementById("searchBox").value.toLowerCase().trim();
-      const box = document.getElementById("notesList");
-      const keys = Object.keys(entries).sort((a,b) => b.localeCompare(a)).filter(k => {
-        const it = entries[k];
-        return it.title.toLowerCase().includes(q) || it.content.toLowerCase().includes(q) || prettyDate(k).toLowerCase().includes(q);
+    // =========================================================================
+    // 5. MODAL EDITOR CATATAN HARIAN
+    // =========================================================================
+    function renderMoodButtons() {
+      const container = document.getElementById('mood-selector');
+      container.innerHTML = '';
+      Object.entries(MOOD_CONFIG).forEach(([key, info]) => {
+        const isSelected = selectedMood === key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => { selectedMood = key; renderMoodButtons(); };
+        btn.className = `flex flex-col items-center justify-center py-2 px-1 rounded-2xl border text-center transition-all ${
+          isSelected
+            ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm scale-[1.03]'
+            : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+        }`;
+        btn.innerHTML = `<span class="text-lg mb-0.5">${info.emoji}</span><span class="text-[10px] font-medium">${info.label}</span>`;
+        container.appendChild(btn);
       });
-      if (!keys.length) {
-        box.innerHTML = `<div style="text-align:center;color:#6b7280;padding:28px 10px;font-size:14px;">Belum ada catatan. Klik angka tanggal di kalender untuk mulai menulis.</div>`;
+    }
+
+    function formatReadableDate(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      return `${DAY_NAMES_ID[dateObj.getDay()]}, ${d} ${MONTH_NAMES_ID[m - 1]} ${y}`;
+    }
+
+    function openEditorForToday() {
+      openEditorModal(formatDateKey(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate()));
+    }
+
+    function openEditorModal(dateKey) {
+      const existing = diaryEntries[dateKey];
+      document.getElementById('editor-date-key').value = dateKey;
+      document.getElementById('editor-date-title').textContent = formatReadableDate(dateKey);
+
+      const titleInput = document.getElementById('editor-note-title');
+      const contentInput = document.getElementById('editor-note-content');
+      const deleteBtn = document.getElementById('btn-delete-note');
+
+      if (existing) {
+        titleInput.value = existing.title;
+        contentInput.value = existing.content;
+        selectedMood = normalizeMoodKey(existing.mood);
+        deleteBtn.classList.remove('hidden');
+      } else {
+        titleInput.value = '';
+        contentInput.value = '';
+        selectedMood = 'senang';
+        deleteBtn.classList.add('hidden');
+      }
+
+      renderMoodButtons();
+      document.getElementById('editor-modal').classList.remove('hidden');
+      setTimeout(() => titleInput.focus(), 50);
+    }
+
+    function closeEditorModal() {
+      document.getElementById('editor-modal').classList.add('hidden');
+    }
+
+    async function saveDiaryEntry(event) {
+      event.preventDefault();
+      const dateKey = document.getElementById('editor-date-key').value;
+      const title = document.getElementById('editor-note-title').value.trim();
+      const content = document.getElementById('editor-note-content').value.trim();
+      if (!title || !content) return;
+
+      setLoading(true, 'Menyimpan catatan ke Google Sheets...');
+      try {
+        const res = await callGasApi({
+          action: 'saveEntry',
+          password: adminPassword,
+          entry: { date: dateKey, title, mood: selectedMood, content }
+        });
+        if (res.success) {
+          diaryEntries[dateKey] = {
+            ...res.entry,
+            mood: normalizeMoodKey(res.entry.mood)
+          };
+          closeEditorModal();
+          renderCalendar();
+          renderNotesList();
+          showToast('Catatan harian berhasil disimpan!', 'success');
+        } else {
+          showToast(res.message || 'Gagal menyimpan catatan.', 'info');
+        }
+      } catch (err) {
+        showToast(err.message, 'info');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function deleteDiaryEntry() {
+      const dateKey = document.getElementById('editor-date-key').value;
+      if (!confirm(`Hapus catatan tanggal ${formatReadableDate(dateKey)}?`)) return;
+
+      setLoading(true, 'Menghapus catatan...');
+      try {
+        const res = await callGasApi({
+          action: 'deleteEntry',
+          password: adminPassword,
+          date: dateKey
+        });
+        if (res.success) {
+          delete diaryEntries[dateKey];
+          closeEditorModal();
+          renderCalendar();
+          renderNotesList();
+          showToast('Catatan berhasil dihapus.', 'info');
+        } else {
+          showToast(res.message || 'Gagal menghapus catatan.', 'info');
+        }
+      } catch (err) {
+        showToast(err.message, 'info');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // =========================================================================
+    // 6. DAFTAR PRATINJAU & PENCARIAN CATATAN
+    // =========================================================================
+    function renderNotesList() {
+      const query = document.getElementById('search-notes-input').value.trim().toLowerCase();
+      const listContainer = document.getElementById('notes-preview-list');
+      const heading = document.getElementById('notes-list-heading');
+      const badge = document.getElementById('notes-list-badge');
+      const statMonthCount = document.getElementById('stat-month-count');
+
+      const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
+      const currentMonthKeys = Object.keys(diaryEntries).filter(k => k.startsWith(monthPrefix));
+      statMonthCount.textContent = currentMonthKeys.length;
+
+      let filteredKeys = [];
+      if (query.length > 0) {
+        heading.textContent = 'Hasil Pencarian';
+        filteredKeys = Object.keys(diaryEntries).filter(k => {
+          const item = diaryEntries[k];
+          return item.title.toLowerCase().includes(query) || item.content.toLowerCase().includes(query);
+        });
+      } else {
+        heading.textContent = `Catatan ${MONTH_NAMES_ID[currentMonth]} ${currentYear}`;
+        filteredKeys = currentMonthKeys;
+      }
+
+      filteredKeys.sort((a, b) => b.localeCompare(a));
+      badge.textContent = `${filteredKeys.length} catatan`;
+
+      if (filteredKeys.length === 0) {
+        listContainer.innerHTML = `
+          <div class="text-center py-8 px-4 border border-dashed border-slate-800 rounded-2xl">
+            <p class="text-xs text-slate-400">
+              ${query ? 'Tidak ada catatan yang cocok dengan kata kunci pencarian.' : 'Belum ada catatan pada bulan ini. Klik salah satu tanggal di kalender untuk mulai menulis.'}
+            </p>
+          </div>
+        `;
         return;
       }
-      box.innerHTML = keys.map(k => {
-        const it = entries[k];
-        return `<div class="note-card" onclick="openEditor('${k}')">
-          <div class="note-meta"><span>${prettyDate(k)}</span><span>${it.mood}</span></div>
-          <div class="note-title">${it.title.replace(/</g,"&lt;")}</div>
-          <div class="note-body">${it.content.replace(/</g,"&lt;")}</div>
-        </div>`;
-      }).join("");
+
+      listContainer.innerHTML = filteredKeys.map(dateKey => {
+        const item = diaryEntries[dateKey];
+        const mood = MOOD_CONFIG[normalizeMoodKey(item.mood)] || MOOD_CONFIG.senang;
+        return `
+          <div onclick="openEditorModal('${dateKey}')"
+            class="group p-3.5 rounded-2xl bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800/90 hover:border-indigo-500/40 transition-all cursor-pointer">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-semibold text-indigo-400">${formatReadableDate(dateKey)}</span>
+              <span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${mood.badgeClass}">
+                <span>${mood.emoji}</span>
+                <span>${mood.label}</span>
+              </span>
+            </div>
+            <h4 class="text-sm font-semibold text-white group-hover:text-indigo-200 transition-colors line-clamp-1">
+              ${escapeHtml(item.title)}
+            </h4>
+            <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+              ${escapeHtml(item.content)}
+            </p>
+          </div>
+        `;
+      }).join('');
     }
 
-    function openEditor(key) {
-      const it = entries[key];
-      document.getElementById("dateKeyInput").value = key;
-      document.getElementById("modalTitle").textContent = prettyDate(key);
-      document.getElementById("titleInput").value = it ? it.title : "";
-      document.getElementById("contentInput").value = it ? it.content : "";
-      activeMood = it ? it.mood : "😊";
-      document.querySelectorAll(".mood-chip").forEach(c => c.classList.toggle("active", c.dataset.mood === activeMood));
-      document.getElementById("delBtn").classList.toggle("hidden", !it);
-      document.getElementById("diaryModal").classList.remove("hidden");
+    // =========================================================================
+    // 7. MODAL PENGATURAN (GANTI PASSWORD ADMIN)
+    // =========================================================================
+    function openSettingsModal() {
+      document.getElementById('old-password').value = '';
+      document.getElementById('new-password').value = '';
+      document.getElementById('confirm-password').value = '';
+      document.getElementById('settings-error-msg').classList.add('hidden');
+      document.getElementById('settings-modal').classList.remove('hidden');
     }
 
-    function pickMood(el) {
-      document.querySelectorAll(".mood-chip").forEach(c => c.classList.remove("active"));
-      el.classList.add("active"); activeMood = el.dataset.mood;
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
     }
-    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
 
-    document.getElementById("diaryForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const key = document.getElementById("dateKeyInput").value;
-      const title = document.getElementById("titleInput").value.trim();
-      const content = document.getElementById("contentInput").value.trim();
-      loading(true);
+    async function handleChangePassword(event) {
+      event.preventDefault();
+      const oldPass = document.getElementById('old-password').value;
+      const newPass = document.getElementById('new-password').value;
+      const confirmPass = document.getElementById('confirm-password').value;
+      const errorBox = document.getElementById('settings-error-msg');
+
+      if (newPass.length < 4) {
+        errorBox.textContent = 'Password baru minimal harus terdiri dari 4 karakter.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      if (newPass !== confirmPass) {
+        errorBox.textContent = 'Konfirmasi password baru tidak cocok.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      setLoading(true, 'Memperbarui password admin...');
       try {
-        const res = await apiCall({ action: "saveEntry", password: adminPwd, entry: { date: key, title, mood: activeMood, content } });
+        const res = await callGasApi({
+          action: 'changePassword',
+          oldPassword: oldPass,
+          newPassword: newPass
+        });
         if (res.success) {
-          entries[key] = res.entry;
-          closeModal("diaryModal"); refreshUI(); showToast("Catatan tersimpan!");
-        } else showToast(res.message);
-      } catch (err) { showToast(err.message); } finally { loading(false); }
-    });
-
-    async function removeEntry() {
-      const key = document.getElementById("dateKeyInput").value;
-      if (!confirm(`Hapus catatan tanggal ${prettyDate(key)}?`)) return;
-      loading(true);
-      try {
-        const res = await apiCall({ action: "deleteEntry", password: adminPwd, date: key });
-        if (res.success) {
-          delete entries[key];
-          closeModal("diaryModal"); refreshUI(); showToast("Catatan dihapus.");
-        } else showToast(res.message);
-      } catch (err) { showToast(err.message); } finally { loading(false); }
+          adminPassword = newPass;
+          errorBox.classList.add('hidden');
+          closeSettingsModal();
+          showToast('Password admin berhasil diperbarui!', 'success');
+        } else {
+          errorBox.textContent = res.message || 'Gagal mengganti password.';
+          errorBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove('hidden');
+      } finally {
+        setLoading(false);
+      }
     }
 
-    function openSettings() {
-      document.getElementById("oldPwd").value = "";
-      document.getElementById("newPwd").value = "";
-      document.getElementById("confPwd").value = "";
-      document.getElementById("settingsModal").classList.remove("hidden");
+    // =========================================================================
+    // 8. UTILITAS TOAST & ESCAPE HTML
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colorClasses = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
+        : 'bg-slate-900/95 border-slate-700 text-slate-200';
+
+      toast.className = `animate-toast pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-medium flex items-center gap-2.5 backdrop-blur-md ${colorClasses}`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-indigo-400'}"></span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
     }
 
-    document.getElementById("pwdForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const oldPassword = document.getElementById("oldPwd").value;
-      const newPassword = document.getElementById("newPwd").value;
-      const conf = document.getElementById("confPwd").value;
-      if (newPassword !== conf) return showToast("Konfirmasi password baru tidak sama!");
-      loading(true);
-      try {
-        const res = await apiCall({ action: "changePassword", oldPassword, newPassword });
-        if (res.success) {
-          adminPwd = newPassword;
-          closeModal("settingsModal"); showToast("Password berhasil diganti!");
-        } else showToast(res.message);
-      } catch (err) { showToast(err.message); } finally { loading(false); }
-    });
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
   </script>
 </body>
 </html>
