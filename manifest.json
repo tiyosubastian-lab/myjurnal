@@ -1,23 +1,15 @@
 {
   "name": "MyDiary Pro - Catatan Harian",
   "short_name": "MyDiary Pro",
-  "description": "Aplikasi Catatan Harian Pribadi Berbasis Kalender dengan Keamanan Admin",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f1f5f9",
+  "background_color": "#f3f4f6",
   "theme_color": "#4f46e5",
-  "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "./assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
