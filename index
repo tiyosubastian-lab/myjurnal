@@ -378,7 +378,7 @@
     // KONFIGURASI BACKEND GOOGLE APPS SCRIPT
     // Ganti URL di bawah ini dengan URL Web App Google Apps Script Anda!
     // =========================================================================
-    const GAS_API_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPhttps://script.google.com/macros/s/AKfycbxse5V-UQ5hIr7mCOjK44yNoBIz2tPE3p33JFFhKRyuQN6bHSWNzdcO5zo7wJMpU4R2/exec_DISINI";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxse5V-UQ5hIr7mCOjK44yNoBIz2tPE3p33JFFhKRyuQN6bHSWNzdcO5zo7wJMpU4R2/exec";
 
     let currentPassword = "";
     let diaryEntries = {};
