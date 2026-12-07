@@ -1,0 +1,2 @@
+# myjurnal
+jurnal test 
