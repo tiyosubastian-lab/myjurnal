@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="MyDiary Pro - Aplikasi Catatan Harian Pribadi Berbasis Kalender" />
+  <title>MyDiary Pro</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --success: #10b981;
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Utility */
+    .hidden { display: none !important; }
+    button { cursor: pointer; border: none; font-family: inherit; transition: all 0.18s ease; }
+    input, textarea { font-family: inherit; }
+
+    /* Loading Overlay */
+    #loadingOverlay {
+      position: fixed; inset: 0; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(4px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; gap: 12px;
+    }
+    .spinner {
+      width: 40px; height: 40px; border: 4px solid var(--primary-soft); border-top-color: var(--primary);
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: #1e293b; color: #fff; padding: 12px 20px; border-radius: 999px; font-size: 14px;
+      font-weight: 500; box-shadow: 0 10px 25px rgba(0,0,0,0.2); opacity: 0; transition: all 0.25s ease; z-index: 10000;
+      max-width: 90vw; text-align: center;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* Login Screen */
+    #loginScreen {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      background: var(--surface); width: 100%; max-width: 400px; padding: 32px 26px; border-radius: 24px;
+      box-shadow: var(--shadow); border: 1px solid var(--border); text-align: center;
+    }
+    .login-logo {
+      width: 64px; height: 64px; background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 18px;
+      margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 30px;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    }
+    .login-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .login-card p { font-size: 14px; color: var(--text-muted); margin-bottom: 24px; }
+
+    .input-group { position: relative; margin-bottom: 16px; text-align: left; }
+    .input-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+    .password-wrap { position: relative; display: flex; align-items: center; }
+    .password-wrap input {
+      width: 100%; padding: 12px 44px 12px 14px; border: 1.5px solid var(--border); border-radius: 12px;
+      font-size: 15px; outline: none; background: var(--surface-alt); transition: border-color 0.2s;
+    }
+    .password-wrap input:focus { border-color: var(--primary); background: #fff; }
+    .toggle-eye {
+      position: absolute; right: 10px; background: transparent; color: var(--text-muted); padding: 6px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn-primary {
+      width: 100%; padding: 13px; background: var(--primary); color: #fff; font-weight: 600; font-size: 15px;
+      border-radius: 12px;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    /* Main App Container */
+    #appScreen { flex: 1; display: flex; flex-direction: column; max-width: 960px; width: 100%; margin: 0 auto; padding: 16px; }
+
+    /* Top Header */
+    .topbar {
+      background: var(--surface); padding: 14px 18px; border-radius: var(--radius); box-shadow: var(--shadow);
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700;
+    }
+    .brand-title { font-size: 17px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-header {
+      padding: 9px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-header:hover { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
+    .btn-install { background: var(--primary); color: #fff; border: none; }
+    .btn-install:hover { background: var(--primary-hover); color: #fff; }
+    .btn-lock { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+
+    /* Dashboard Grid */
+    .dashboard-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; flex: 1; }
+    @media (max-width: 768px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    /* Calendar Controls */
+    .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 8px; }
+    .cal-month-title { font-size: 18px; font-weight: 700; color: var(--text); }
+    .cal-nav { display: flex; gap: 6px; }
+    .cal-nav button {
+      padding: 7px 12px; border-radius: 9px; background: var(--surface-alt); border: 1px solid var(--border);
+      font-weight: 600; font-size: 13px; color: var(--text);
+    }
+    .cal-nav button:hover { background: var(--primary-soft); color: var(--primary); }
+
+    .cal-weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px;
+      font-weight: 700; color: var(--text-muted); margin-bottom: 8px;
+    }
+    .cal-weekdays div:first-child { color: var(--danger); }
+
+    .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .day-cell {
+      aspect-ratio: 1 / 1; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-alt);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
+      font-size: 14px; font-weight: 600; color: var(--text); user-select: none;
+    }
+    .day-cell:hover { border-color: var(--primary); background: var(--primary-soft); transform: translateY(-1px); }
+    .day-cell.empty { background: transparent; border: none; pointer-events: none; }
+    .day-cell.sunday { color: var(--danger); }
+    .day-cell.today { border: 2px solid var(--primary); background: #fff; }
+    .day-cell.has-entry { background: var(--primary-soft); border-color: #a5b4fc; }
+    .day-mood { font-size: 13px; line-height: 1; margin-top: 3px; }
+    .day-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-top: 4px; }
+
+    /* Right Panel: Search & Recent List */
+    .side-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .side-header h2 { font-size: 16px; font-weight: 700; }
+    .badge-count {
+      background: var(--primary-soft); color: var(--primary); padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+    }
+    .search-box {
+      width: 100%; padding: 10px 14px; border-radius: 11px; border: 1.5px solid var(--border);
+      background: var(--surface-alt); font-size: 14px; margin-bottom: 14px; outline: none;
+    }
+    .search-box:focus { border-color: var(--primary); background: #fff; }
+
+    .entry-list { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+    .entry-item {
+      padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-alt);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .entry-item:hover { border-color: var(--primary); background: #fff; }
+    .entry-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .entry-date-tag { font-size: 12px; font-weight: 700; color: var(--primary); }
+    .entry-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .entry-snippet {
+      font-size: 13px; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .empty-state { text-align: center; padding: 32px 12px; color: var(--text-muted); font-size: 14px; }
+
+    /* Modal System */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5000;
+    }
+    .modal-box {
+      background: var(--surface); width: 100%; max-width: 500px; border-radius: 20px; padding: 22px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .modal-header h3 { font-size: 18px; font-weight: 700; }
+    .btn-close { background: var(--surface-alt); width: 32px; height: 32px; border-radius: 8px; font-weight: 700; }
+
+    .mood-selector { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .mood-btn {
+      padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface-alt);
+      font-size: 14px; display: flex; align-items: center; gap: 5px;
+    }
+    .mood-btn.active { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; color: var(--primary); }
+
+    .form-field { margin-bottom: 14px; }
+    .form-field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .form-field input, .form-field textarea {
+      width: 100%; padding: 11px 13px; border-radius: 11px; border: 1.5px solid var(--border);
+      background: var(--surface-alt); font-size: 14px; outline: none;
+    }
+    .form-field input:focus, .form-field textarea:focus { border-color: var(--primary); background: #fff; }
+    .form-field textarea { min-height: 150px; resize: vertical; line-height: 1.55; }
+
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); padding: 11px 16px; border-radius: 11px; font-weight: 600; }
+    .btn-save { background: var(--primary); color: #fff; padding: 11px 20px; border-radius: 11px; font-weight: 600; }
+
+    /* Footer */
+    footer { text-align: center; padding: 18px 10px; font-size: 12px; color: var(--text-muted); margin-top: auto; }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="hidden">
+    <div class="spinner"></div>
+    <div style="font-size: 14px; font-weight: 600; color: #334155;">Menyinkronkan data...</div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- LOGIN SCREEN -->
+  <section id="loginScreen">
+    <div class="login-card">
+      <div class="login-logo">📔</div>
+      <h1>MyDiary Pro</h1>
+      <p>Masukkan password admin untuk membuka catatan harian Anda.</p>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="input-group">
+          <label for="loginPassword">Password Admin</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" placeholder="Masukkan password..." autocomplete="new-password" required />
+            <button type="button" class="toggle-eye" onclick="toggleVisibility('loginPassword', this)" aria-label="Lihat Password">👁️</button>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">Buka Catatan</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION -->
+  <main id="appScreen" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">📔</div>
+        <div>
+          <div class="brand-title">MyDiary Pro</div>
+          <div class="brand-sub">Klik tanggal pada kalender untuk menulis diari</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnInstallApp" class="btn-header btn-install hidden">Install Aplikasi</button>
+        <button type="button" class="btn-header" onclick="openSettingsModal()">Pengaturan</button>
+        <button type="button" class="btn-header btn-lock" onclick="logoutApp()">Kunci</button>
+      </div>
+    </header>
+
+    <div class="dashboard-grid">
+      <!-- Calendar Card -->
+      <section class="card">
+        <div class="cal-header">
+          <div class="cal-month-title" id="calMonthTitle">Desember 2026</div>
+          <div class="cal-nav">
+            <button type="button" onclick="changeMonth(-1)">‹</button>
+            <button type="button" onclick="goToday()">Hari Ini</button>
+            <button type="button" onclick="changeMonth(1)">›</button>
+          </div>
+        </div>
+
+        <div class="cal-weekdays">
+          <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+        </div>
+        <div class="cal-days" id="calDaysGrid"></div>
+      </section>
+
+      <!-- Diary List & Search Card -->
+      <section class="card">
+        <div class="side-header">
+          <h2>Daftar Catatan</h2>
+          <span class="badge-count" id="entryCountBadge">0 Catatan</span>
+        </div>
+        <input type="text" id="searchInput" class="search-box" placeholder="Cari judul atau isi catatan..." oninput="renderEntryList()" />
+        <div class="entry-list" id="entryListContainer">
+          <div class="empty-state">Belum ada catatan tersimpan. Klik tanggal pada kalender untuk mulai menulis.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL EDITOR DIARI -->
+  <div id="diaryModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalDateTitle">Catatan Tanggal</h3>
+        <button type="button" class="btn-close" onclick="closeModal('diaryModal')">✕</button>
+      </div>
+      <form id="diaryForm">
+        <input type="hidden" id="entryDateKey" />
+        <div class="form-field">
+          <label>Suasana Hati (Mood)</label>
+          <div class="mood-selector" id="moodSelector">
+            <button type="button" class="mood-btn active" data-mood="😊" onclick="selectMood(this)">😊 Senang</button>
+            <button type="button" class="mood-btn" data-mood="😌" onclick="selectMood(this)">😌 Tenang</button>
+            <button type="button" class="mood-btn" data-mood="🔥" onclick="selectMood(this)">🔥 Produktif</button>
+            <button type="button" class="mood-btn" data-mood="😴" onclick="selectMood(this)">😴 Lelah</button>
+            <button type="button" class="mood-btn" data-mood="😔" onclick="selectMood(this)">😔 Sedih</button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="entryTitle">Judul Singkat</label>
+          <input type="text" id="entryTitle" placeholder="Contoh: Kegiatan hari ini..." required />
+        </div>
+        <div class="form-field">
+          <label for="entryContent">Isi Catatan Harian</label>
+          <textarea id="entryContent" placeholder="Tuliskan cerita, refleksi, atau agenda penting hari ini..." required></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btnDeleteEntry" class="btn-danger hidden" onclick="deleteCurrentEntry()">Hapus</button>
+          <button type="submit" class="btn-save">Simpan Catatan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN GANTI PASSWORD -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Pengaturan Admin</h3>
+        <button type="button" class="btn-close" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+      <form id="changePasswordForm" autocomplete="off">
+        <div class="input-group">
+          <label for="oldPassword">Password Lama</label>
+          <div class="password-wrap">
+            <input type="password" id="oldPassword" placeholder="Masukkan password saat ini" autocomplete="new-password" required />
+            <button type="button" class="toggle-eye" onclick="toggleVisibility('oldPassword', this)">👁️</button>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="newPassword">Password Baru</label>
+          <div class="password-wrap">
+            <input type="password" id="newPassword" placeholder="Minimal 4 karakter" autocomplete="new-password" required />
+            <button type="button" class="toggle-eye" onclick="toggleVisibility('newPassword', this)">👁️</button>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="confirmPassword">Konfirmasi Password Baru</label>
+          <div class="password-wrap">
+            <input type="password" id="confirmPassword" placeholder="Ulangi password baru" autocomplete="new-password" required />
+            <button type="button" class="toggle-eye" onclick="toggleVisibility('confirmPassword', this)">👁️</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-save" style="width:100%;">Simpan Password Baru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer>direct by masoyit</footer>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI BACKEND GOOGLE APPS SCRIPT
+    // Ganti URL di bawah ini dengan URL Web App Google Apps Script Anda!
+    // =========================================================================
+    const GAS_API_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPhttps://script.google.com/macros/s/AKfycbxse5V-UQ5hIr7mCOjK44yNoBIz2tPE3p33JFFhKRyuQN6bHSWNzdcO5zo7wJMpU4R2/exec_DISINI";
+
+    let currentPassword = "";
+    let diaryEntries = {};
+    let viewDate = new Date();
+    let selectedMood = "😊";
+    let deferredPrompt = null;
+
+    const MONTH_NAMES = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+
+    // Registrasi Service Worker PWA
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    // Event Install PWA (beforeinstallprompt)
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById("btnInstallApp").classList.remove("hidden");
+    });
+
+    document.getElementById("btnInstallApp").addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") {
+        document.getElementById("btnInstallApp").classList.add("hidden");
+      }
+      deferredPrompt = null;
+    });
+
+    // Helper UI
+    function showLoading(show) {
+      document.getElementById("loadingOverlay").classList.toggle("hidden", !show);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 3200);
+    }
+
+    function toggleVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "🙈";
+      } else {
+        input.type = "password";
+        btn.textContent = "👁️";
+      }
+    }
+
+    async function callApi(payload) {
+      if (!GAS_API_URL || GAS_API_URL.includes("TEMPEL_URL")) {
+        throw new Error("URL Google Apps Script belum dipasang di index.html!");
+      }
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    // Login Handler
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pwd = document.getElementById("loginPassword").value;
+      if (!pwd) return;
+
+      showLoading(true);
+      try {
+        const res = await callApi({ action: "getAll", password: pwd });
+        if (res.success) {
+          currentPassword = pwd;
+          diaryEntries = res.entries || {};
+          document.getElementById("loginPassword").value = "";
+          document.getElementById("loginScreen").classList.add("hidden");
+          document.getElementById("appScreen").classList.remove("hidden");
+          renderCalendar();
+          renderEntryList();
+          showToast("Selamat datang kembali!");
+        } else {
+          showToast(res.message || "Password salah!");
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        showLoading(false);
+      }
+    });
+
+    function logoutApp() {
+      currentPassword = "";
+      diaryEntries = {};
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      showToast("Aplikasi dikunci.");
+    }
+
+    // Calendar Logic
+    function formatDateKey(year, monthIndex, day) {
+      const m = String(monthIndex + 1).padStart(2, "0");
+      const d = String(day).padStart(2, "0");
+      return `${year}-${m}-${d}`;
+    }
+
+    function formatHumanDate(dateKey) {
+      const [y, m, d] = dateKey.split("-");
+      return `${parseInt(d, 10)} ${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}`;
+    }
+
+    function renderCalendar() {
+      const year = viewDate.getFullYear();
+      const month = viewDate.getMonth();
+      document.getElementById("calMonthTitle").textContent = `${MONTH_NAMES[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const today = new Date();
+      const todayKey = formatDateKey(today.getFullYear(), today.getMonth(), today.getDate());
+
+      const grid = document.getElementById("calDaysGrid");
+      grid.innerHTML = "";
+
+      for (let i = 0; i < firstDay; i++) {
+        const emptyCell = document.createElement("div");
+        emptyCell.className = "day-cell empty";
+        grid.appendChild(emptyCell);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = formatDateKey(year, month, day);
+        const dayOfWeek = new Date(year, month, day).getDay();
+        const entry = diaryEntries[dateKey];
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "day-cell";
+        if (dayOfWeek === 0) cell.classList.add("sunday");
+        if (dateKey === todayKey) cell.classList.add("today");
+        if (entry) cell.classList.add("has-entry");
+
+        cell.innerHTML = `<span>${day}</span>` + (entry ? `<span class="day-mood">${entry.mood}</span>` : "");
+        cell.onclick = () => openDiaryModal(dateKey);
+        grid.appendChild(cell);
+      }
+    }
+
+    function changeMonth(delta) {
+      viewDate.setMonth(viewDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function goToday() {
+      viewDate = new Date();
+      renderCalendar();
+    }
+
+    // Diary List & Search
+    function renderEntryList() {
+      const keyword = document.getElementById("searchInput").value.toLowerCase().trim();
+      const container = document.getElementById("entryListContainer");
+      const keys = Object.keys(diaryEntries).sort((a, b) => b.localeCompare(a));
+
+      const filtered = keys.filter((k) => {
+        const item = diaryEntries[k];
+        return (
+          item.title.toLowerCase().includes(keyword) ||
+          item.content.toLowerCase().includes(keyword) ||
+          formatHumanDate(k).toLowerCase().includes(keyword)
+        );
+      });
+
+      document.getElementById("entryCountBadge").textContent = `${keys.length} Catatan`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">${keys.length === 0 ? "Belum ada catatan. Klik tanggal pada kalender untuk menulis." : "Tidak ada catatan yang cocok dengan pencarian."}</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((k) => {
+        const item = diaryEntries[k];
+        return `
+          <div class="entry-item" onclick="openDiaryModal('${k}')">
+            <div class="entry-item-top">
+              <span class="entry-date-tag">${formatHumanDate(k)}</span>
+              <span>${item.mood}</span>
+            </div>
+            <div class="entry-title">${escapeHtml(item.title)}</div>
+            <div class="entry-snippet">${escapeHtml(item.content)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Modal Diary Editor
+    function openDiaryModal(dateKey) {
+      const existing = diaryEntries[dateKey];
+      document.getElementById("entryDateKey").value = dateKey;
+      document.getElementById("modalDateTitle").textContent = formatHumanDate(dateKey);
+      document.getElementById("entryTitle").value = existing ? existing.title : "";
+      document.getElementById("entryContent").value = existing ? existing.content : "";
+
+      const moodToSelect = existing ? existing.mood : "😊";
+      document.querySelectorAll(".mood-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mood === moodToSelect);
+      });
+      selectedMood = moodToSelect;
+
+      document.getElementById("btnDeleteEntry").classList.toggle("hidden", !existing);
+      document.getElementById("diaryModal").classList.remove("hidden");
+    }
+
+    function selectMood(btn) {
+      document.querySelectorAll(".mood-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedMood = btn.dataset.mood;
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    document.getElementById("diaryForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const dateKey = document.getElementById("entryDateKey").value;
+      const title = document.getElementById("entryTitle").value.trim();
+      const content = document.getElementById("entryContent").value.trim();
+
+      showLoading(true);
+      try {
+        const res = await callApi({
+          action: "saveEntry",
+          password: currentPassword,
+          entry: { date: dateKey, title, mood: selectedMood, content }
+        });
+        if (res.success) {
+          diaryEntries[dateKey] = res.entry;
+          closeModal("diaryModal");
+          renderCalendar();
+          renderEntryList();
+          showToast("Catatan berhasil disimpan!");
+        } else {
+          showToast(res.message || "Gagal menyimpan catatan.");
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        showLoading(false);
+      }
+    });
+
+    async function deleteCurrentEntry() {
+      const dateKey = document.getElementById("entryDateKey").value;
+      if (!confirm(`Hapus catatan tanggal ${formatHumanDate(dateKey)}?`)) return;
+
+      showLoading(true);
+      try {
+        const res = await callApi({
+          action: "deleteEntry",
+          password: currentPassword,
+          date: dateKey
+        });
+        if (res.success) {
+          delete diaryEntries[dateKey];
+          closeModal("diaryModal");
+          renderCalendar();
+          renderEntryList();
+          showToast("Catatan berhasil dihapus.");
+        } else {
+          showToast(res.message || "Gagal menghapus catatan.");
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    // Settings Modal (Ganti Password)
+    function openSettingsModal() {
+      document.getElementById("oldPassword").value = "";
+      document.getElementById("newPassword").value = "";
+      document.getElementById("confirmPassword").value = "";
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
+    document.getElementById("changePasswordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const oldPassword = document.getElementById("oldPassword").value;
+      const newPassword = document.getElementById("newPassword").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+
+      if (newPassword !== confirmPassword) {
+        showToast("Konfirmasi password baru tidak cocok!");
+        return;
+      }
+
+      showLoading(true);
+      try {
+        const res = await callApi({
+          action: "changePassword",
+          oldPassword,
+          newPassword
+        });
+        if (res.success) {
+          currentPassword = newPassword;
+          closeModal("settingsModal");
+          showToast("Password admin berhasil diperbarui!");
+        } else {
+          showToast(res.message || "Gagal mengganti password.");
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        showLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
